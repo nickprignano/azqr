@@ -37,14 +37,14 @@ func (s *Scanner) GetMetadata() plugins.PluginMetadata {
 		License:     "MIT",
 		Type:        plugins.PluginTypeInternal,
 		ColumnMetadata: []plugins.ColumnMetadata{
-			{Name: "Period From"},
-			{Name: "Period To"},
-			{Name: "Resource Type"},
-			{Name: "Latest Month Emissions"},
-			{Name: "Previous Month Emissions"},
-			{Name: "Month-over-Month Change Ratio"},
-			{Name: "Monthly Change Value"},
-			{Name: "Unit"},
+			{Name: "Period From", FilterType: plugins.FilterTypeSearch},
+			{Name: "Period To", FilterType: plugins.FilterTypeSearch},
+			{Name: "Resource Type", FilterType: plugins.FilterTypeDropdown},
+			{Name: "Latest Month Emissions", FilterType: plugins.FilterTypeNone},
+			{Name: "Previous Month Emissions", FilterType: plugins.FilterTypeNone},
+			{Name: "Month-over-Month Change Ratio", FilterType: plugins.FilterTypeNone},
+			{Name: "Monthly Change Value", FilterType: plugins.FilterTypeNone},
+			{Name: "Unit", FilterType: plugins.FilterTypeNone},
 		},
 	}
 }

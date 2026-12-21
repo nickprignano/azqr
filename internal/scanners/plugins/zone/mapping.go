@@ -36,11 +36,11 @@ func (s *Scanner) GetMetadata() plugins.PluginMetadata {
 		License:     "MIT",
 		Type:        plugins.PluginTypeInternal,
 		ColumnMetadata: []plugins.ColumnMetadata{
-			{Name: "Subscription"},
-			{Name: "Location"},
-			{Name: "Display Name"},
-			{Name: "Logical Zone"},
-			{Name: "Physical Zone"},
+			{Name: "Subscription", FilterType: plugins.FilterTypeSearch},
+			{Name: "Location", FilterType: plugins.FilterTypeDropdown},
+			{Name: "Display Name", FilterType: plugins.FilterTypeNone},
+			{Name: "Logical Zone", FilterType: plugins.FilterTypeDropdown},
+			{Name: "Physical Zone", FilterType: plugins.FilterTypeSearch},
 		},
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/Azure/azqr/internal/models"
 	"github.com/Azure/azqr/internal/pipeline"
 	"github.com/Azure/azqr/internal/profiling"
+	"github.com/Azure/azqr/internal/store"
 	"github.com/rs/zerolog/log"
 
 	"github.com/spf13/cobra"
@@ -128,8 +129,9 @@ func scan(cmd *cobra.Command, scannerKeys []string) error {
 		Version:                version,
 	}
 
-	scanner := pipeline.Scanner{}
-	summary, err := scanner.Scan(&params)
+	summary, err := runPersistedOrPlain(cmd, store.SessionKindScan, store.SessionTriggerCLI, &params, func(sc *pipeline.Scanner) (*findings.Summary, error) {
+		return sc.Scan(&params)
+	})
 	if err != nil {
 		return err
 	}
@@ -209,8 +211,38 @@ func scanWithPlugin(cmd *cobra.Command, scannerKeys []string, pluginName string)
 		TraceProfile:           traceProfile,
 	}
 
-	scanner := pipeline.Scanner{}
 	// Call ScanPlugins directly for optimized plugin-only execution
-	_, err := scanner.ScanPlugins(&params)
+	_, err := runPersistedOrPlain(cmd, store.SessionKindPlugin, store.SessionTriggerCLI, &params, func(sc *pipeline.Scanner) (*findings.Summary, error) {
+		return sc.ScanPlugins(&params)
+	})
 	return err
+}
+
+// runPersistedOrPlain opens the session store configured via --store-path (falling back to
+// store.DefaultPath() when unset) and runs scanFn through store.RunPersistedScan so the scan
+// becomes a persisted session. If the store cannot be opened, it logs a warning and runs scanFn
+// against a plain *pipeline.Scanner instead, so store unavailability never blocks an otherwise
+// successful scan and its existing export behavior.
+func runPersistedOrPlain(
+	cmd *cobra.Command,
+	kind store.SessionKind,
+	trigger store.SessionTrigger,
+	params *models.ScanParams,
+	scanFn func(*pipeline.Scanner) (*findings.Summary, error),
+) (*findings.Summary, error) {
+	storePath, _ := cmd.Flags().GetString("store-path")
+
+	st := store.OpenForScan(storePath)
+	if st == nil {
+		return scanFn(&pipeline.Scanner{})
+	}
+	defer func() { _ = st.Close() }()
+
+	var sess *store.Session
+	summary, err := st.RunPersistedScan(kind, trigger, params, version, scanFn, func(s *store.Session) { sess = s })
+	if sess != nil {
+		log.Info().Str("sessionId", sess.ID).Str("scopeId", sess.ScopeID).Msg("Scan session recorded")
+	}
+
+	return summary, err
 }

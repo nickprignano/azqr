@@ -3,6 +3,7 @@ package models
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/rs/zerolog/log"
 )
@@ -10,10 +11,12 @@ import (
 type (
 	// ScanParams holds the configuration of a scan.
 	ScanParams struct {
-		ManagementGroups       []string
-		Subscriptions          []string
-		ResourceGroups         []string
-		OutputName             string
+		ManagementGroups []string
+		Subscriptions    []string
+		ResourceGroups   []string
+		OutputName       string
+		// SessionName is an optional display name for the recorded session; empty lets the store generate one.
+		SessionName            string
 		Stages                 *StageConfigs
 		Xlsx                   bool
 		Mask                   bool
@@ -53,6 +56,8 @@ type (
 		Csv              *bool    `json:"-"`
 		// PluginOnly builds parameters for a plugin-only scan: no stages are enabled.
 		PluginOnly bool `json:"-"`
+		// SessionName is an optional display name for the recorded session.
+		SessionName string `json:"-"`
 	}
 
 	// PluginScanArgs are the user-supplied arguments of a plugin-only scan request.
@@ -128,6 +133,7 @@ func BuildScanParams(args ScanArgs) (*ScanParams, error) {
 		Subscriptions:          args.Subscriptions,
 		ResourceGroups:         args.ResourceGroups,
 		OutputName:             "",
+		SessionName:            strings.TrimSpace(args.SessionName),
 		Stages:                 stages,
 		Mask:                   mask,
 		Xlsx:                   args.Xlsx != nil && *args.Xlsx,
